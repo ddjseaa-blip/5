@@ -751,14 +751,24 @@ class RemoteService : AccessibilityService(), WebServer.Listener {
     }
 
     private fun findNodeByPath(root: AccessibilityNodeInfo?, path: String): AccessibilityNodeInfo? {
+        // AccessibilityNodeInfo.getChild() is nullable. Keep the traversal
+        // variable non-null and stop safely if Android returns a missing child.
         if (root == null || path.isBlank()) return null
-        var node = root
+
+        var current: AccessibilityNodeInfo = root
+
         for (part in path.split('.')) {
             val index = part.toIntOrNull() ?: return null
-            if (index !in 0 until node.childCount) return null
-            node = node.getChild(index) ?: return null
+
+            if (index < 0 || index >= current.childCount) {
+                return null
+            }
+
+            val next: AccessibilityNodeInfo = current.getChild(index) ?: return null
+            current = next
         }
-        return node
+
+        return current
     }
 
     private fun findNodeByLabel(node: AccessibilityNodeInfo?, query: String, depth: Int): AccessibilityNodeInfo? {
